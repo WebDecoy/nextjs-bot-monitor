@@ -1,6 +1,6 @@
 # Next.js on Vercel: verify WebDecoy reporting
 
-A standalone Next.js 16 App Router example using the published WebDecoy 0.51.0 Vercel entry point. Maintained by WebDecoy.
+A standalone Next.js 16 App Router example using the published WebDecoy 0.51.1 Vercel entry point. Maintained by WebDecoy.
 
 ## Run locally
 
