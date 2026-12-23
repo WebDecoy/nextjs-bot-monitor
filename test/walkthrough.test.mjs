@@ -17,6 +17,8 @@ test("Vercel middleware reports the labeled test and continues in monitor mode",
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
+        decision_mode: "unified_v1",
+        unified_score: 100,
         decision: "block",
         confidence: 100,
         threat_level: "HIGH",
@@ -41,18 +43,25 @@ test("Vercel middleware reports the labeled test and continues in monitor mode",
       new Request("https://example.test/api/inspect", {
         headers: {
           "user-agent": "WebDecoy-Test/1.0",
+          "x-vercel-ja4-digest": "t13d1516h2_8daaf6152771_02713d6af862",
           "x-webdecoy-detection-id": "client-forged",
           "x-webdecoy-would-block": "false",
         },
       }),
     );
-    assert.equal(received.length, 1);
-    assert.equal(received[0].path, "/api/v1/sdk/detect");
+    // The SDK also sends a check-in, so pick out the detection report.
+    const reports = received.filter((r) => r.path === "/api/v1/sdk/detect");
+    assert.equal(reports.length, 1);
     assert.equal(
-      received[0].body.request_metadata.user_agent,
+      reports[0].body.request_metadata.user_agent,
       "WebDecoy-Test/1.0",
     );
-    assert.ok(received[0].body.local_analysis.flags.includes("test_trigger"));
+    assert.ok(reports[0].body.local_analysis.flags.includes("test_trigger"));
+    // Vercel's TLS fingerprint of the visitor travels with the report.
+    assert.equal(
+      reports[0].body.client_tls?.ja4,
+      "t13d1516h2_8daaf6152771_02713d6af862",
+    );
     assert.equal(result.headers.get("x-middleware-next"), "1");
     assert.equal(
       result.headers.get("x-middleware-request-x-webdecoy-detection-id"),
